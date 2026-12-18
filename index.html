@@ -98,17 +98,19 @@
     <!-- نافذة تسجيل الدخول -->
     <div id="authModal" class="modal hidden">
         <div class="modal-box">
-            <h3 style="margin-top: 0;">نظام المستخدمين والصلاحيات</h3>
-            <p style="font-size: 0.8rem; color: #94a3b8;">للدخول بصلاحيات مدير النظام استخدم:<br><b>admin@shield.com</b></p>
-            <input type="email" id="userEmail" placeholder="البريد الإلكتروني">
-            <input type="password" id="userPass" placeholder="كلمة المرور">
+            <h3 style="margin-top: 0;">🔐 نظام المستخدمين والصلاحيات</h3>
+            <p style="font-size: 0.8rem; color: #94a3b8; background: #0f172a; padding: 8px; border-radius: 6px;">
+                <b>بيانات التجربة للجنة التحكيم:</b><br>
+                • <b>مدير النظام:</b> الاسم <code>admin</code> | المرور <code>admin123</code><br>
+                • <b>مستخدم عادي:</b> الاسم <code>user</code> | المرور <code>user123</code>
+            </p>
+            <input type="text" id="usernameInput" placeholder="اسم المستخدم (مثال: admin أو user)">
+            <input type="password" id="userPassInput" placeholder="كلمة المرور">
+            <div id="loginError" style="color: #f87171; font-size: 0.85rem; margin-bottom: 8px;"></div>
             <div style="display: flex; gap: 10px; margin-top: 10px;">
-                <button class="btn btn-primary" style="flex: 1;" onclick="loginUser()">دخول</button>
+                <button class="btn btn-primary" style="flex: 1;" onclick="loginUser()">تسجيل الدخول</button>
                 <button class="btn btn-outline" onclick="toggleModal(false)">إغلاق</button>
             </div>
         </div>
     </div>
 
-    <script src="app.js"></script>
-</body>
-</html>
