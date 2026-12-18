@@ -1,21 +1,91 @@
-let maliciousDomains = ["free-iphone-win.com", "bank-update-login.net", "claim-prize-eg.xyz", "bit.ly/fake-offer"];
+const SUPABASE_URL = "https://" + "hfzwdkkesmphmhioowug" + ".supabase.co";
+const SUPABASE_KEY = "sb_publishable_Lqyt7fflfk3lH3EtTIApzQ_mBpO4g54";
 
-function checkUrl() {
+let maliciousDomains = ["free-iphone-win.com", "bank-update-login.net", "claim-prize-eg.xyz"];
+
+// جلب الروابط المحظورة من قاعدة بيانات Supabase عند فتح الموقع
+async function fetchDomainsFromDB() {
+    try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/malicious_domains?select=domain`, {
+            headers: {
+                "apikey": SUPABASE_KEY,
+                "Authorization": `Bearer ${SUPABASE_KEY}`
+            }
+        });
+        if (res.ok) {
+            const data = await res.json();
+            const dbDomains = data.map(item => item.domain.toLowerCase());
+            maliciousDomains = [...new Set([...maliciousDomains, ...dbDomains])];
+            updateBannedList();
+        }
+    } catch (err) {
+        console.error("خطأ في الاتصال بقاعدة البيانات:", err);
+    }
+}
+
+// تشغيل الجلب تلقائياً عند تحميل الصفحة
+fetchDomainsFromDB();
+
+// إضافة نطاق محظور جديد إلى قاعدة بيانات Supabase (صلاحية المدير)
+async function addBannedDomain() {
+    const input = document.getElementById('newBannedDomain');
+    const domain = input.value.trim().toLowerCase();
+    const msg = document.getElementById('adminMsg');
+    if (!domain) return;
+
+    msg.innerHTML = '<span style="color:#38bdf8;">جاري الحفظ في السحابة...</span>';
+    try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/malicious_domains`, {
+            method: "POST",
+            headers: {
+                "apikey": SUPABASE_KEY,
+                "Authorization": `Bearer ${SUPABASE_KEY}`,
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({ domain: domain })
+        });
+        if (res.ok) {
+            maliciousDomains.push(domain);
+            input.value = '';
+            msg.innerHTML = '<span style="color:#34d399;">✅ تم حفظ النطاق في قاعدة البيانات بنجاح!</span>';
+            updateBannedList();
+        } else {
+            msg.innerHTML = '<span style="color:#f87171;">❌ تعذر الحفظ، تأكد من إيقاف RLS في الجدول.</span>';
+        }
+    } catch {
+        msg.innerHTML = '<span style="color:#f87171;">❌ خطأ في الاتصال بالشبكة.</span>';
+    }
+}
+
+function updateBannedList() {
+    const listDiv = document.getElementById('bannedList');
+    if (listDiv) {
+        listDiv.innerHTML = `<b>النطاقات المسجلة في قاعدة البيانات (${maliciousDomains.length}):</b> ` + maliciousDomains.join(' ، ');
+    }
+}
+
+// فحص الروابط المشبوهة
+async function checkUrl() {
     const urlInput = document.getElementById('urlInput').value.trim().toLowerCase();
     const resultDiv = document.getElementById('urlResult');
     if (!urlInput) {
         resultDiv.innerHTML = '<div class="alert alert-warning">يرجى إدخال رابط أولاً.</div>';
         return;
     }
+    
+    // تحديث القائمة من السحابة قبل الفحص
+    await fetchDomainsFromDB();
+
     let reasons = [];
     if (!urlInput.startsWith('https://')) reasons.push("لا يستخدم بروتوكول التشفير الآمن (HTTPS).");
     if (urlInput.includes('@') || urlInput.split('.').length > 4) reasons.push("هيكل الرابط يحتوي على تمويه شائع في التصيد.");
-    if (maliciousDomains.some(domain => urlInput.includes(domain))) reasons.push("النطاق مسجل في قائمة التهديدات المحظورة!");
+    if (maliciousDomains.some(domain => urlInput.includes(domain))) reasons.push("هذا النطاق مسجل في قاعدة بيانات التهديدات المحظورة!");
 
     if (reasons.length > 0) {
         resultDiv.innerHTML = `<div class="alert alert-danger"><b>⚠️ تحذير: رابط مشبوه!</b><ul style="margin:5px 0 0 0; padding-right:20px;">${reasons.map(r => `<li>${r}</li>`).join('')}</ul></div>`;
     } else {
-        resultDiv.innerHTML = `<div class="alert alert-success"><b>✅ يبدو الرابط آمناً مبدئياً.</b><br>يستخدم اتصالاً مشفراً ولا يطابق أنماط التصيد.</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-success"><b>✅ يبدو الرابط آمناً مبدئياً.</b><br>تم فحصه مقابل قاعدة البيانات السحابية ولا يطابق أنماط التصيد.</div>`;
     }
 }
 
@@ -72,7 +142,7 @@ function loginUser() {
     document.getElementById('loginBtn').innerText = 'تبديل الحساب';
     if (email === 'admin@shield.com') {
         document.getElementById('adminBtn').classList.remove('hidden');
-        updateBannedList();
+        fetchDomainsFromDB();
     } else {
         document.getElementById('adminBtn').classList.add('hidden');
         document.getElementById('adminPanel').classList.add('hidden');
@@ -82,17 +152,4 @@ function loginUser() {
 
 function toggleAdminPanel() {
     document.getElementById('adminPanel').classList.toggle('hidden');
-}
-
-function addBannedDomain() {
-    const domain = document.getElementById('newBannedDomain').value.trim().toLowerCase();
-    if (domain && !maliciousDomains.includes(domain)) {
-        maliciousDomains.push(domain);
-        document.getElementById('newBannedDomain').value = '';
-        updateBannedList();
-    }
-}
-
-function updateBannedList() {
-    document.getElementById('bannedList').innerHTML = `<b>النطاقات المحظورة حالياً (${maliciousDomains.length}):</b> ` + maliciousDomains.join(' ، ');
 }
