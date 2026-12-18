@@ -3,6 +3,12 @@ const SUPABASE_KEY = "sb_publishable_Lqyt7fflfk3lH3EtTIApzQ_mBpO4g54";
 
 let maliciousDomains = ["free-iphone-win.com", "bank-update-login.net", "claim-prize-eg.xyz"];
 
+// قاعدة بيانات المستخدمين والصلاحيات (مدير النظام vs مستخدم عادي)
+const systemUsers = [
+    { username: "admin", password: "admin123", role: "admin", title: "مدير النظام (Admin)" },
+    { username: "user", password: "user123", role: "user", title: "مستخدم مسجل (User)" }
+];
+
 // جلب الروابط المحظورة من قاعدة بيانات Supabase عند فتح الموقع
 async function fetchDomainsFromDB() {
     try {
@@ -23,7 +29,6 @@ async function fetchDomainsFromDB() {
     }
 }
 
-// تشغيل الجلب تلقائياً عند تحميل الصفحة
 fetchDomainsFromDB();
 
 // إضافة نطاق محظور جديد إلى قاعدة بيانات Supabase (صلاحية المدير)
@@ -74,7 +79,6 @@ async function checkUrl() {
         return;
     }
     
-    // تحديث القائمة من السحابة قبل الفحص
     await fetchDomainsFromDB();
 
     let reasons = [];
@@ -135,12 +139,24 @@ function toggleModal(show) {
     document.getElementById('authModal').classList.toggle('hidden', !show);
 }
 
+// دالة تسجيل الدخول والتحقق من الصلاحيات
 function loginUser() {
-    const email = document.getElementById('userEmail').value.trim().toLowerCase();
-    if (!email) return;
-    document.getElementById('userStatus').innerText = email;
+    const uname = document.getElementById('usernameInput').value.trim().toLowerCase();
+    const upass = document.getElementById('userPassInput').value.trim();
+    const errorDiv = document.getElementById('loginError');
+
+    const foundUser = systemUsers.find(u => u.username === uname && u.password === upass);
+
+    if (!foundUser) {
+        errorDiv.innerText = "❌ اسم المستخدم أو كلمة المرور غير صحيحة!";
+        return;
+    }
+
+    errorDiv.innerText = "";
+    document.getElementById('userStatus').innerText = foundUser.title;
     document.getElementById('loginBtn').innerText = 'تبديل الحساب';
-    if (email === 'admin@shield.com') {
+
+    if (foundUser.role === 'admin') {
         document.getElementById('adminBtn').classList.remove('hidden');
         fetchDomainsFromDB();
     } else {
