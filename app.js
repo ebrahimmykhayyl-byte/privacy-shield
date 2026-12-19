@@ -154,14 +154,12 @@ function loginUser() {
 
     if (foundUser.role === "admin") {
         document.getElementById("adminBtn").classList.remove("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        updateBannedList();
         fetchDomainsFromDB();
     } else {
         document.getElementById("adminBtn").classList.add("hidden");
         document.getElementById("adminPanel").classList.add("hidden");
     }
     toggleModal(false);
-}
-
-function toggleAdminPanel() {
-    document.getElementById("adminPanel").classList.toggle("hidden");
 }
