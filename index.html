@@ -263,10 +263,61 @@
             toggleModal(false);
         }
 
-        function toggleAdminPanel() {
-            document.getElementById("adminPanel").classList.toggle("hidden");
+                async function checkUrl() {
+            const urlInput = document.getElementById("urlInput").value.trim().toLowerCase();
+            const resultDiv = document.getElementById("urlResult");
+            if (!urlInput) {
+                resultDiv.innerHTML = '<div class="alert alert-warning">يرجى إدخال رابط أولاً للفحص.</div>';
+                return;
+            }
+
+            let reasons = [];
+            let riskScore = 0;
+
+            // 1. فحص قاعدة البيانات السحابية
+            if (maliciousDomains.some(d => urlInput.includes(d))) {
+                reasons.push("🚨 هذا النطاق مسجل في قاعدة بيانات التهديدات المحظورة لدينا!");
+                riskScore += 100;
+            }
+
+            // 2. فحص بروتوكول التشفير
+            if (!urlInput.startsWith("https://")) {
+                reasons.push("🔓 الرابط لا يستخدم بروتوكول التشفير الآمن (HTTPS).");
+                riskScore += 30;
+            }
+
+            // 3. كشف الامتدادات المشبوهة الشائعة في الاحتيال
+            const riskyTLDs = [".xyz", ".top", ".tk", ".ml", ".ga", ".cf", ".gq", ".buzz", ".win", ".vip", ".icu", ".click", ".link"];
+            if (riskyTLDs.some(tld => urlInput.includes(tld))) {
+                reasons.push("⚠️ يستخدم امتداد نطاق مجاني أو منخفض الموثوقية يكثر استخدامه في التصيد.");
+                riskScore += 40;
+            }
+
+            // 4. كشف كلمات التصيد والاحتيال الهندسي
+            const phishingWords = ["login", "verify", "update", "bank", "free", "gift", "prize", "win", "claim", "password", "account", "secure", "vodafone", "instapay", "etisalat", "orange", "cib", "nbe", "paypal", "facebook-security"];
+            const foundWords = phishingWords.filter(word => urlInput.includes(word));
+            if (foundWords.length > 0 && !urlInput.includes("google.com") && !urlInput.includes("microsoft.com") && !urlInput.includes("github.com")) {
+                reasons.push("🎣 يحتوي الرابط على كلمات استدراج واحتيال شائعة (" + foundWords.join("، ") + ").");
+                riskScore += 45;
+            }
+
+            // 5. كشف الروابط المختصرة والتمويه
+            const shorteners = ["bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rb.gy", "shorturl"];
+            if (shorteners.some(s => urlInput.includes(s))) {
+                reasons.push("🔗 رابط مختصر يخفي الوجهة الحقيقية؛ احذر من فتحه قبل التحقق من مصدره.");
+                riskScore += 35;
+            }
+
+            if (urlInput.includes("@") || /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(urlInput) || urlInput.split(".").length > 4) {
+                reasons.push("🕵️ هيكل الرابط يحتوي على تمويه متقدم (عنوان IP مباشر أو نطاقات فرعية متداخلة).");
+                riskScore += 50;
+            }
+
+            // عرض النتيجة مع درجة الخطورة
+            if (reasons.length > 0) {
+                const level = riskScore >= 70 ? "خطورة عالية جداً 🔴" : "مشبوه / تحذير متوسط 🟠";
+                resultDiv.innerHTML = '<div class="alert alert-danger"><b>⚠️ النتيجة: ' + level + '</b><ul style="margin:8px 0 0 0; padding-right:20px;">' + reasons.map(r => "<li>" + r + "</li>").join("") + "</ul></div>";
+            } else {
+                resultDiv.innerHTML = '<div class="alert alert-success"><b>✅ النتيجة: رابط آمن وموثوق 🟢</b><br>يستخدم اتصالاً مشفراً (HTTPS) واجتاز جميع فحوصات التحليل الذكي وقاعدة البيانات.</div>';
+            }
         }
-        fetchDomainsFromDB();
-    </script>
-</body>
-</html>
